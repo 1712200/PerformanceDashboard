@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance Testing Automation Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js" defer></script>
+</head>
+<body class="light-mode">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">PerfDash</div>
+
+    <nav class="nav">
+      <a href="#" data-page="dashboard" class="active">Dashboard</a>
+      <a href="#" data-page="epics">Epics</a>
+      <a href="#" data-page="scenarios">Scenarios</a>
+      <a href="#" data-page="execution">Test Execution</a>
+      <a href="#" data-page="analytics">Result</a>
+      <a href="#" data-page="insights">Insights</a>
+      <a href="#" data-page="reports">Reports</a>
+    </nav>
+
+    <div class="profile">
+      <button id="themeToggle">🌙</button>
+      <span>Admin</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <button class="collapse-btn">☰</button>
+    <ul>
+      <li data-page="dashboard">🏠 Dashboard</li>
+      <li data-page="epics">📁 Epics</li>
+      <li data-page="scenarios">📄 Scenarios</li>
+      <li data-page="execution">▶ Test Execution</li>
+      <li data-page="analytics">📊 Result</li>
+      <li data-page="insights">💡 Insights</li>
+      <li data-page="reports">📄 Reports</li>
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main id="mainContent">
+
+    <!-- Dashboard Page -->
+    <section id="dashboard" class="page active">
+      <div id="dashboardContainer"></div>
+    </section>
+
+    <!-- Epics Page -->
+    <section id="epics" class="page">
+      <!-- File upload input (hidden) -->
+      <input type="file" id="epicFileInput" hidden>
+      <div id="epicsContainer"></div>
+    </section>
+
+    <!-- Scenarios Page -->
+    <section id="scenarios" class="page">
+      <div id="scenariosContainer"></div>
+    </section>
+
+    <!-- Test Execution Page -->
+    <section id="execution" class="page">
+      <div id="executionContainer"></div>
+    </section>
+
+    <!-- Analytics Page -->
+    <section id="analytics" class="page">
+      <div id="analyticsContainer"></div>
+    </section>
+
+    <!-- Insights Page -->
+    <section id="insights" class="page">
+      <div id="insightsContainer"></div> <!-- MATCHES scripts.js -->
+    </section>
+
+    <section id="reports" class="page">
+      <div id="reportsContainer"></div>
+    </section>
+
+
+  </main>
+
+</body>
+</html>
