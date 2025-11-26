@@ -9,149 +9,141 @@ import { renderResultsPage } from "./pages/results.js";
 import { renderInsightsPage } from "./pages/insights.js";
 import { renderReportsPage } from "./pages/reports.js";
 
-
-
-// ----------------------------------------------------
-// DOM ELEMENTS
-// ----------------------------------------------------
-const navLinks = document.querySelectorAll(".nav a");
-const sidebarLinks = document.querySelectorAll(".sidebar li");
-const pages = document.querySelectorAll(".page");
-
+import { renderSidebar } from "./pages/sidebar.js";
+import { renderHeader } from "./pages/headers.js"; // plain JS header
 
 // ----------------------------------------------------
-// PAGE SWITCHING + PAGE RENDERERS
+// APP STATE
 // ----------------------------------------------------
-function showPage(pageId) {
+let currentPage = "dashboard";
+let isDarkMode = false;
+let sidebarCollapsed = false;
 
-  // Hide all pages
-  pages.forEach((page) => page.classList.remove("active"));
+// ----------------------------------------------------
+// DOM HELPERS
+// ----------------------------------------------------
+function getSidebarLinks() {
+  return document.querySelectorAll(".sidebar .menu-item");
+}
 
-  // Show selected page
-  const page = document.getElementById(pageId);
-  if (page) page.classList.add("active");
+// ----------------------------------------------------
+// STATE UPDATERS
+// ----------------------------------------------------
+function setCurrentPage(page) {
+  currentPage = page;
+  renderHeader(currentPage, setCurrentPage, isDarkMode, toggleDarkMode);
+  renderSidebar(currentPage, setCurrentPage, sidebarCollapsed, setSidebarCollapsed, isDarkMode);
+  initSidebarClickHandlers();
+  showPage(page);
+}
 
-  // Highlight nav
-  navLinks.forEach((link) => link.classList.remove("active"));
-  navLinks.forEach((link) => {
-    if (link.dataset.page === pageId) link.classList.add("active");
-  });
+function toggleDarkMode() {
+  isDarkMode = !isDarkMode;
+  document.body.classList.toggle("dark-mode", isDarkMode);
+  document.body.classList.toggle("light-mode", !isDarkMode);
 
-  // Highlight sidebar
-  sidebarLinks.forEach((item) => item.classList.remove("active"));
-  sidebarLinks.forEach((item) => {
-    if (item.dataset.page === pageId) item.classList.add("active");
-  });
+  // Re-render header and sidebar
+  renderHeader(currentPage, setCurrentPage, isDarkMode, toggleDarkMode);
+  renderSidebar(currentPage, setCurrentPage, sidebarCollapsed, setSidebarCollapsed, isDarkMode);
+  initSidebarClickHandlers();
+}
 
-  // ---- Render Logic ----
-  switch (pageId) {
+function setSidebarCollapsed(value) {
+  sidebarCollapsed = value;
+  const main = document.querySelector("main");
+  if (!main) return;
+  main.style.marginLeft = sidebarCollapsed ? "64px" : "256px";
+}
+
+// ----------------------------------------------------
+// PAGE RENDER
+// ----------------------------------------------------
+function renderPage() {
+  switch (currentPage) {
     case "dashboard":
-      renderDashboard();
+      renderDashboardPage("dashboardContainer");
       break;
-
     case "epics":
-      renderEpics();
+      renderEpicsPage("epicsContainer");
+      initEpicsUpload();
       break;
-
     case "scenarios":
-      renderScenarios();
+      renderScenariosPage("scenariosContainer");
       break;
-
     case "execution":
-      renderTestExecution();
+      renderTestExecutionPage("executionContainer");
       break;
-
-    case "analytics":
-      renderResultsPage("analyticsContainer");
+    
+    case "results":
+      renderResultsPage("resultsContainer");
       break;
-
-    case "insights": // NEW INSIGHTS PAGE
+    case "insights":
       renderInsightsPage("insightsContainer");
       break;
-
     case "reports":
       renderReportsPage("reportsContainer");
       break;
-
-
     default:
-      console.warn("Unknown page:", pageId);
+      renderDashboardPage("dashboardContainer");
   }
 }
 
+// ----------------------------------------------------
+// SHOW PAGE + HIGHLIGHT ACTIVE
+// ----------------------------------------------------
+function showPage(pageId) {
+  currentPage = pageId;
+
+  document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+  const page = document.getElementById(pageId);
+  if (page) page.classList.add("active");
+
+  // Highlight sidebar
+  getSidebarLinks().forEach((item) => {
+    item.classList.toggle("active", item.dataset.page === pageId);
+  });
+
+  renderPage();
+}
 
 // ----------------------------------------------------
-// EPICS — FILE UPLOAD HANDLER
+// EPICS UPLOAD HANDLER
 // ----------------------------------------------------
 function initEpicsUpload() {
   const uploadBtn = document.getElementById("uploadEpicsBtn");
   const fileInput = document.getElementById("epicFileInput");
-
   if (!uploadBtn || !fileInput) return;
 
-  uploadBtn.addEventListener("click", () => {
-    fileInput.click();
-  });
-
+  uploadBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => {
-    const file = fileInput.files[0];
-    if (file) {
-      alert("Uploaded: " + file.name);
+    if (fileInput.files.length > 0) {
+      alert("Uploaded: " + fileInput.files[0].name);
     }
   });
 }
 
-
 // ----------------------------------------------------
-// PAGE RENDER WRAPPERS
+// SIDEBAR CLICK HANDLERS
 // ----------------------------------------------------
-function renderDashboard() {
-  renderDashboardPage("dashboardContainer");
-}
-
-function renderEpics() {
-  renderEpicsPage("epicsContainer");
-  initEpicsUpload();
-}
-
-function renderScenarios() {
-  renderScenariosPage("scenariosContainer");
-}
-
-function renderTestExecution() {
-  renderTestExecutionPage("executionContainer");
-}
-
-
-// ----------------------------------------------------
-// NAVBAR + SIDEBAR CLICK HANDLERS
-// ----------------------------------------------------
-navLinks.forEach((link) => {
-  link.addEventListener("click", (e) => {
-    e.preventDefault();
-    showPage(link.dataset.page);
+function initSidebarClickHandlers() {
+  getSidebarLinks().forEach((item) => {
+    item.addEventListener("click", () => setCurrentPage(item.dataset.page));
   });
-});
-
-sidebarLinks.forEach((item) => {
-  item.addEventListener("click", () => {
-    showPage(item.dataset.page);
-  });
-});
-
+}
 
 // ----------------------------------------------------
-// THEME TOGGLE
-// ----------------------------------------------------
-document.getElementById("themeToggle").addEventListener("click", () => {
-  document.body.classList.toggle("dark-mode");
-  document.body.classList.toggle("light-mode");
-});
-
-
-// ----------------------------------------------------
-// INITIAL PAGE LOAD
+// INITIAL APP LOAD
 // ----------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
-  showPage("dashboard"); // default page
+  // Create a div to hold the header
+  if (!document.getElementById("headerContainer")) {
+    const headerDiv = document.createElement("div");
+    headerDiv.id = "headerContainer";
+    document.body.prepend(headerDiv);
+  }
+
+  renderHeader(currentPage, setCurrentPage, isDarkMode, toggleDarkMode);
+  renderSidebar(currentPage, setCurrentPage, sidebarCollapsed, setSidebarCollapsed, isDarkMode);
+  initSidebarClickHandlers();
+  showPage(currentPage);
 });

@@ -1,87 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Performance Testing Automation Dashboard</title>
-  <link rel="stylesheet" href="styles.css">
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Main App Script -->
   <script type="module" src="app.js" defer></script>
 </head>
+
 <body class="light-mode">
 
-  <!-- HEADER -->
-  <header class="header">
-    <div class="logo">PerfDash</div>
+  <!-- HEADER (Rendered by renderHeader.js) -->
+  <header id="headerContainer"></header>
 
-    <nav class="nav">
-      <a href="#" data-page="dashboard" class="active">Dashboard</a>
-      <a href="#" data-page="epics">Test</a>
-      <a href="#" data-page="scenarios">Test Cases</a>
-      <a href="#" data-page="execution">Test Execution</a>
-      <a href="#" data-page="analytics">Result</a>
-      <a href="#" data-page="insights">Insights</a>
-      <a href="#" data-page="reports">Reports</a>
-    </nav>
+  <!-- SIDEBAR (Rendered by sidebar.js) -->
+  <aside class="sidebar" id="sidebarContainer"></aside>
 
-    <div class="profile">
-      <button id="themeToggle">🌙</button>
-      <span>Admin</span>
-    </div>
-  </header>
-
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <button class="collapse-btn">☰</button>
-    <ul>
-      <li data-page="dashboard">🏠 Dashboard</li>
-      <li data-page="epics">📁 Test</li>
-      <li data-page="scenarios">📄 Test Cases</li>
-      <li data-page="execution">▶ Test Execution</li>
-      <li data-page="analytics">📊 Result</li>
-      <li data-page="insights">💡 Insights</li>
-      <li data-page="reports">📄 Reports</li>
-    </ul>
-  </aside>
-
-  <!-- MAIN CONTENT -->
+  <!-- MAIN CONTENT AREA -->
   <main id="mainContent">
 
-    <!-- Dashboard Page -->
+    <!-- Dashboard -->
     <section id="dashboard" class="page active">
       <div id="dashboardContainer"></div>
     </section>
 
-    <!-- Epics Page -->
+    <!-- Epics -->
     <section id="epics" class="page">
-      <!-- File upload input (hidden) -->
-      <input type="file" id="epicFileInput" hidden>
+      <input type="file" id="epicFileInput" hidden />
       <div id="epicsContainer"></div>
     </section>
 
-    <!-- Scenarios Page -->
+    <!-- Scenarios -->
     <section id="scenarios" class="page">
       <div id="scenariosContainer"></div>
     </section>
 
-    <!-- Test Execution Page -->
+    <!-- Test Execution -->
     <section id="execution" class="page">
       <div id="executionContainer"></div>
     </section>
 
-    <!-- Analytics Page -->
-    <section id="analytics" class="page">
-      <div id="analyticsContainer"></div>
+    <!-- Results / Analytics -->
+    <section id="results" class="page">
+      <div id="resultsContainer"></div>
     </section>
 
-    <!-- Insights Page -->
+    <!-- Insights -->
     <section id="insights" class="page">
-      <div id="insightsContainer"></div> <!-- MATCHES scripts.js -->
+      <div id="insightsContainer"></div>
     </section>
 
+    <!-- Reports -->
     <section id="reports" class="page">
       <div id="reportsContainer"></div>
     </section>
-
 
   </main>
 
