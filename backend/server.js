@@ -25,12 +25,15 @@ pool.query("SELECT NOW()", (err, res) => {
   else console.log("Connected! Time:", res.rows[0].now);
 });
 
+// -------------------------
 // Enable CORS & JSON parsing
-app.use(cors());
+// -------------------------
+// Allow requests from any origin
+app.use(cors({ origin: "*", methods: ["GET", "POST", "OPTIONS"], allowedHeaders: ["Content-Type"] }));
 app.use(express.json());
 
 // -------------------------
-// Ensure dev schema and epics_files table exist
+// Ensure dev schema and epic_files table exist
 // -------------------------
 async function ensureDB() {
   try {
@@ -38,8 +41,7 @@ async function ensureDB() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS dev.epic_files (
         id SERIAL PRIMARY KEY,
-        filename VARCHAR NOT NULL,
-        uploaded_at TIMESTAMP DEFAULT NOW()
+        filename VARCHAR NOT NULL
       )
     `);
     console.log("Database ready ✅");
@@ -64,13 +66,11 @@ app.use("/uploads", express.static(UPLOAD_FOLDER));
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOAD_FOLDER),
   filename: (req, file, cb) => {
-    const timestamp = Date.now();
     const ext = path.extname(file.originalname);
     const name = path.basename(file.originalname, ext);
-    cb(null, `${name}-${timestamp}${ext}`);
+    cb(null, `${name}${ext}`); // no timestamp
   },
 });
-
 const upload = multer({ storage });
 
 // -------------------------
@@ -81,23 +81,20 @@ app.post("/upload-epic-file", upload.single("file"), async (req, res) => {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
 
     const { filename } = req.file;
-    const userTime = req.body.uploaded_at || null;
 
     const query = `
-      INSERT INTO dev.epic_files (filename, uploaded_at)
-      VALUES ($1, $2)
-      RETURNING id, filename, uploaded_at
+      INSERT INTO dev.epic_files (filename)
+      VALUES ($1)
+      RETURNING id, filename
     `;
+    const result = await pool.query(query, [filename]);
 
-    const result = await pool.query(query, [filename, userTime]);
-
-    res.json(result.rows[0]);
+    return res.status(200).json(result.rows[0] || { filename });
   } catch (err) {
     console.error("Upload failed:", err);
     res.status(500).json({ error: err.message });
   }
 });
-
 
 // -------------------------
 // Get uploaded files
@@ -105,7 +102,7 @@ app.post("/upload-epic-file", upload.single("file"), async (req, res) => {
 app.get("/api/epics-files", async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, filename, uploaded_at FROM dev.epic_files ORDER BY uploaded_at DESC"
+      "SELECT id, filename FROM dev.epic_files ORDER BY id DESC"
     );
     res.json(result.rows || []);
   } catch (err) {

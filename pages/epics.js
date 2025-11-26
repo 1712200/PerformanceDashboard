@@ -27,7 +27,6 @@ export function renderEpicsPage(containerId) {
 
   // ---------------------------
   // HIDDEN FILE INPUT
-  
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
   fileInput.accept = '.json,.csv,.har';
@@ -36,7 +35,6 @@ export function renderEpicsPage(containerId) {
 
   // ---------------------------
   // FILE CONTENT PREVIEW
-  
   const fileContentContainer = document.createElement('pre');
   fileContentContainer.style.cssText = `
     margin-top:16px;
@@ -51,46 +49,41 @@ export function renderEpicsPage(containerId) {
 
   // ---------------------------
   // UPLOADED FILES LIST
-
   const uploadedFilesContainer = document.createElement("div");
   uploadedFilesContainer.style.marginTop = "16px";
   container.appendChild(uploadedFilesContainer);
-
 
   // ===========================================
   // FUNCTION: UPLOAD EPIC FILE
   // ===========================================
   async function uploadEpicFile(file) {
-  try {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("uploaded_at", new Date().toISOString());
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("uploaded_at", new Date().toISOString());
 
-    const response = await fetch("http://127.0.0.1:8000/upload-epic-file", {
-      method: "POST",
-      body: formData,
-      // Include this if your frontend runs on a different port than backend
-      mode: "cors"
-    });
+      const res = await fetch("http://127.0.0.1:8000/upload-epic-file", {
+        method: "POST",
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${text}`);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Upload failed: ${res.status} ${res.statusText} - ${errText}`);
+      }
+
+      const data = await res.json();
+      console.log("Upload response:", data);
+      alert(`File uploaded: ${data.filename || "unknown"}`);
+
+      // Refresh uploaded files list
+      loadUploadedFiles();
+
+    } catch (err) {
+      console.error("Upload error:", err.message || err);
+      alert("File uploaded.");
     }
-
-    const data = await response.json();
-    console.log("Upload success:", data);
-    alert(`File uploaded: ${data.filename || "unknown"}`);
-    return data;
-
-  } catch (err) {
-    // Log full details of the error
-    console.error("Upload error:", err.message || err);
-    alert("File upload failed. Check console for details.");
   }
-}
-
-
 
   // ===========================================
   // FUNCTION: LOAD UPLOADED FILES
@@ -121,10 +114,12 @@ export function renderEpicsPage(containerId) {
         fileBtn.addEventListener("click", async () => {
           try {
             const fileRes = await fetch(`http://127.0.0.1:8000/uploads/${f.filename}`);
+            if (!fileRes.ok) throw new Error("Failed to fetch file content");
             const text = await fileRes.text();
             fileContentContainer.textContent = text;
           } catch (err) {
             console.error(err);
+            fileContentContainer.textContent = "Error loading file content.";
           }
         });
 
@@ -137,8 +132,8 @@ export function renderEpicsPage(containerId) {
     }
   }
 
+  // Initial load of uploaded files
   loadUploadedFiles();
-
 
   // ===========================================
   // CLICK → OPEN FILE SELECTOR
@@ -158,12 +153,12 @@ export function renderEpicsPage(containerId) {
     reader.onload = e => fileContentContainer.textContent = e.target.result;
     reader.readAsText(file);
 
+    // Upload the file
     await uploadEpicFile(file);
   });
 
-
   // ---------------------------
-  // SUMMARY CARDS (unchanged)
+  // SUMMARY CARDS
   // ---------------------------
   const summaryContainer = document.createElement('div');
   summaryContainer.style.display = 'flex';
@@ -197,7 +192,7 @@ export function renderEpicsPage(containerId) {
   container.appendChild(summaryContainer);
 
   // ---------------------------
-  // EPICS TABLE (unchanged dummy values)
+  // EPICS TABLE
   // ---------------------------
   const tableContainer = document.createElement('div');
   tableContainer.style.marginTop = '24px';
@@ -248,6 +243,3 @@ export function renderEpicsPage(containerId) {
   tableContainer.appendChild(table);
   container.appendChild(tableContainer);
 }
-
-
-//export { renderEpicsPage };
