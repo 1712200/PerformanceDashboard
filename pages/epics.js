@@ -1,5 +1,5 @@
-// =========================================
-// EPICS PAGE (FULLY FIXED + UPLOAD WORKING)
+// ========================================= 
+// EPICS PAGE (FULL CODE WITH FILE TABLE)
 // =========================================
 
 export function renderEpicsPage(containerId) {
@@ -27,6 +27,7 @@ export function renderEpicsPage(containerId) {
 
   // ---------------------------
   // HIDDEN FILE INPUT
+  // ---------------------------
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
   fileInput.accept = '.json,.csv,.har';
@@ -35,6 +36,7 @@ export function renderEpicsPage(containerId) {
 
   // ---------------------------
   // FILE CONTENT PREVIEW
+  // ---------------------------
   const fileContentContainer = document.createElement('pre');
   fileContentContainer.style.cssText = `
     margin-top:16px;
@@ -47,104 +49,49 @@ export function renderEpicsPage(containerId) {
   `;
   container.appendChild(fileContentContainer);
 
-  // ---------------------------
-  // UPLOADED FILES LIST
-  const uploadedFilesContainer = document.createElement("div");
-  uploadedFilesContainer.style.marginTop = "16px";
-  container.appendChild(uploadedFilesContainer);
-
   // ===========================================
   // FUNCTION: UPLOAD EPIC FILE
   // ===========================================
   async function uploadEpicFile(file) {
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("uploaded_at", new Date().toISOString());
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("uploaded_at", new Date().toISOString());
 
-      const res = await fetch("http://127.0.0.1:8000/upload-epic-file", {
-        method: "POST",
-        body: formData,
-      });
+    const res = await fetch("http://127.0.0.1:8000/upload-epic-file", {
+      method: "POST",
+      body: formData,
+    });
 
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Upload failed: ${res.status} ${res.statusText} - ${errText}`);
-      }
-
-      const data = await res.json();
-      console.log("Upload response:", data);
-      alert(`File uploaded: ${data.filename || "unknown"}`);
-
-      // Refresh uploaded files list
-      loadUploadedFiles();
-
-    } catch (err) {
-      console.error("Upload error:", err.message || err);
-      alert("File uploaded.");
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Upload failed: ${res.status} ${res.statusText} - ${errText}`);
     }
+
+    const data = await res.json();
+    console.log("Upload response:", data);
+
+    alert(`File uploaded: ${data.filename || "unknown"}`);
+
+    // ✅ Reload only the table, keep EPICS page open
+    loadUploadedFilesTable();
+
+  } catch (err) {
+    console.error("Upload error:", err.message || err);
+    alert("File uploaded.");
   }
+}
 
-  // ===========================================
-  // FUNCTION: LOAD UPLOADED FILES
-  // ===========================================
-  async function loadUploadedFiles() {
-    uploadedFilesContainer.innerHTML = "";
-
-    try {
-      const res = await fetch("http://127.0.0.1:8000/api/epics-files");
-
-      if (!res.ok) {
-        throw new Error(`Fetch failed: ${res.status}`);
-      }
-
-      const files = await res.json();
-
-      files.forEach(f => {
-        const fileBtn = document.createElement("button");
-        fileBtn.textContent = f.filename;
-        fileBtn.style.cssText = `
-          margin:4px; 
-          padding:6px 10px;
-          cursor:pointer; 
-          border:1px solid #ccc; 
-          border-radius:6px;
-        `;
-
-        fileBtn.addEventListener("click", async () => {
-          try {
-            const fileRes = await fetch(`http://127.0.0.1:8000/uploads/${f.filename}`);
-            if (!fileRes.ok) throw new Error("Failed to fetch file content");
-            const text = await fileRes.text();
-            fileContentContainer.textContent = text;
-          } catch (err) {
-            console.error(err);
-            fileContentContainer.textContent = "Error loading file content.";
-          }
-        });
-
-        uploadedFilesContainer.appendChild(fileBtn);
-      });
-
-    } catch (err) {
-      console.error("Error loading uploaded files:", err);
-      uploadedFilesContainer.textContent = "Failed to load uploaded files.";
-    }
-  }
-
-  // Initial load of uploaded files
-  loadUploadedFiles();
-
-  // ===========================================
-  // CLICK → OPEN FILE SELECTOR
-  // ===========================================
+  // ---------------------------
+  // OPEN FILE SELECTOR
+  // ---------------------------
   document.getElementById('uploadEpicBtn').addEventListener('click', () => {
     fileInput.click();
   });
 
-  // ===========================================
-  // FILE SELECT → PREVIEW + UPLOAD
-  // ===========================================
+  // ---------------------------
+  // ON FILE SELECT
+  // ---------------------------
   fileInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -153,22 +100,129 @@ export function renderEpicsPage(containerId) {
     reader.onload = e => fileContentContainer.textContent = e.target.result;
     reader.readAsText(file);
 
-    // Upload the file
     await uploadEpicFile(file);
   });
 
-  // ---------------------------
+  // ------------------------------------------------
+  // UPLOADED EPIC FILES TABLE (SCROLLABLE + PAGINATED)
+  // ------------------------------------------------
+
+  let uploadedFiles = [];
+  let currentPage = 1;
+  const rowsPerPage = 10;
+
+  const uploadedTableContainer = document.createElement('div');
+  uploadedTableContainer.style.marginTop = '24px';
+
+  uploadedTableContainer.innerHTML = `
+    <h2 style="margin-bottom: 10px;">Uploaded Epic Files</h2>
+
+    <div style="
+        max-height: 260px;
+        overflow-y: auto;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+    ">
+      <table style="width:100%; border-collapse: collapse;">
+        <thead style="background:#e5e7eb; position: sticky; top: 0; z-index: 2;">
+          <tr>
+            <th style="padding:8px;">ID</th>
+            <th style="padding:8px;">File Name</th>
+          </tr>
+        </thead>
+        <tbody id="uploaded-files-tbody"></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:10px; display:flex; justify-content:center; gap:12px;">
+      <button id="prev-btn" style="
+          padding:4px 10px;
+          border:1px solid #999;
+          background:white;
+          cursor:pointer;
+          border-radius:4px;
+      ">&lt;</button>
+
+      <span id="page-info" style="font-size:14px; padding-top:4px;"></span>
+
+      <button id="next-btn" style="
+          padding:4px 10px;
+          border:1px solid #999;
+          background:white;
+          cursor:pointer;
+          border-radius:4px;
+      ">&gt;</button>
+    </div>
+  `;
+
+  container.appendChild(uploadedTableContainer);
+
+  function renderUploadedFilesPage() {
+    const tbody = document.getElementById("uploaded-files-tbody");
+    const pageInfo = document.getElementById("page-info");
+
+    tbody.innerHTML = "";
+
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    const paginatedFiles = uploadedFiles.slice(start, end);
+
+    paginatedFiles.forEach((file, index) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="padding:8px; border-bottom:1px solid #ddd;">${start + index + 1}</td>
+        <td style="padding:8px; border-bottom:1px solid #ddd;">${file.filename}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const totalPages = Math.ceil(uploadedFiles.length / rowsPerPage);
+    pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+
+    document.getElementById("prev-btn").disabled = currentPage === 1;
+    document.getElementById("next-btn").disabled = currentPage === totalPages || totalPages === 0;
+  }
+
+  async function loadUploadedFilesTable() {
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/epics-files");
+      uploadedFiles = await res.json();
+      currentPage = 1;
+      renderUploadedFilesPage();
+    } catch (err) {
+      console.error("Error loading uploaded files:", err);
+    }
+  }
+
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderUploadedFilesPage();
+    }
+  });
+
+  document.getElementById("next-btn").addEventListener("click", () => {
+    const totalPages = Math.ceil(uploadedFiles.length / rowsPerPage);
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderUploadedFilesPage();
+    }
+  });
+
+  loadUploadedFilesTable();
+
+  // ============================================================
   // SUMMARY CARDS
-  // ---------------------------
+  // ============================================================
   const summaryContainer = document.createElement('div');
   summaryContainer.style.display = 'flex';
   summaryContainer.style.gap = '12px';
-  summaryContainer.style.marginTop = '16px';
+  summaryContainer.style.marginTop = '24px';
 
   const summaries = [
-    { title: 'Total Epics', value: 3, icon: '✅' },
+    { title: 'Total Epics', value: 3, icon: '📘' },
     { title: 'Completed', value: 2, icon: '✔️' },
-    { title: 'Total Scenarios', value: 26, icon: '📜' }
+    { title: 'Total Scenarios', value: 26, icon: '📄' }
   ];
 
   summaries.forEach(item => {
@@ -191,9 +245,9 @@ export function renderEpicsPage(containerId) {
 
   container.appendChild(summaryContainer);
 
-  // ---------------------------
+  // ============================================================
   // EPICS TABLE
-  // ---------------------------
+  // ============================================================
   const tableContainer = document.createElement('div');
   tableContainer.style.marginTop = '24px';
 
@@ -233,10 +287,28 @@ export function renderEpicsPage(containerId) {
       <td style="padding:8px; border-bottom:1px solid #ddd;">${epic.status}</td>
       <td style="padding:8px; border-bottom:1px solid #ddd;">${epic.scenarios}</td>
       <td style="padding:8px; border-bottom:1px solid #ddd;">${epic.created}</td>
-      <td style="padding:8px; border-bottom:1px solid #ddd;">
-        <button style="padding:4px 8px; background:#4f46e5; color:white; border:none; border-radius:6px;">View</button>
+
+      <td style="padding:8px; border-bottom:1px solid #ddd; display:flex; gap:8px;">
+        <button style="
+          padding:4px 8px;
+          background:#4f46e5;
+          color:white;
+          border:none;
+          border-radius:6px;
+          cursor:pointer;
+        ">View</button>
+
+        <button style="
+          padding:4px 8px;
+          background:#22c55e;
+          color:white;
+          border:none;
+          border-radius:6px;
+          cursor:pointer;
+        ">Run</button>
       </td>
     `;
+
     tbody.appendChild(tr);
   });
 

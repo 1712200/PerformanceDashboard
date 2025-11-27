@@ -54,10 +54,10 @@ export function renderHeader(currentPage, setCurrentPage, isDarkMode, toggleDark
   // --- Navigation ---
   const navItems = [
     { id: "dashboard", label: "Dashboard" },
-    { id: "epics", label: "Epics" },
-    { id: "scenarios", label: "Scenarios" },
-    { id: "execution", label: "Test Runs" },
-    { id: "results", label: "Analytics" },
+    { id: "epics", label: "Test" },
+    { id: "scenarios", label: "Test Cases" },
+    { id: "execution", label: "Test Execution" },
+    { id: "results", label: "Results" },
     { id: "insights", label: "Insights" },
     { id: "reports", label: "Reports" },
   ];
